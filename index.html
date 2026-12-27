@@ -48,16 +48,52 @@ input:focus,select:focus{outline:2px solid var(--vio)}input.err{border-color:var
 .dock{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0c0e1cf2;border-top:1px solid var(--line);z-index:5}
 .dock button{width:100%;max-width:520px;display:flex;margin:auto;padding:14px;font-size:15px}
 .spin{width:16px;height:16px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
-#toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:#1d2240;border:1px solid var(--vio);border-radius:10px;padding:10px 16px;opacity:0;pointer-events:none;transition:.25s;z-index:9;width:max-content;max-width:90vw}
+#toast{z-index:30!important;position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:#1d2240;border:1px solid var(--vio);border-radius:10px;padding:10px 16px;opacity:0;pointer-events:none;transition:.25s;z-index:9;width:max-content;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{border-color:var(--red)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.2fr) minmax(360px,.8fr);align-items:start}.stage{position:sticky;top:14px}}
+#gate{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:24px 16px;display:flex}
+[hidden]{display:none!important}
+#gate[hidden]{display:none}#gate>section{width:100%;max-width:400px;margin:auto}
+#gate .logo{margin:0 auto 10px}#gate h1{font:800 20px Orbitron,sans-serif;letter-spacing:3px;text-align:center}
+#gate label{display:block;font-size:11px;color:var(--mut);margin-top:10px}#gate form>button{width:100%;margin-top:14px;padding:13px}
+textarea{width:100%;margin-top:4px;background:#0b0d1c;border:1px solid var(--line);border-radius:9px;color:var(--tx);padding:10px;font:12px monospace;resize:vertical}
+.wa{display:flex;justify-content:center;background:#1fa855;color:#fff;border-radius:10px;padding:12px;margin-top:6px;text-decoration:none;font-weight:700}
+.msg{color:var(--red);font-size:12px;margin-top:9px;min-height:17px}
+#users div{display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding:8px 0}#users b{flex:1;overflow:hidden;text-overflow:ellipsis}#users button{padding:7px 9px;font-size:12px}
+#out{font-size:11px}
 </style>
 </head>
 <body>
+<div id="gate">
+ <section id="login">
+  <div class="logo">PL</div><h1>POSTERLAB</h1>
+  <form id="flogin">
+   <label>Username<input id="lu" autocomplete="username" autocapitalize="off" required></label>
+   <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+   <label>Kode akun (hanya untuk login pertama di perangkat ini)<textarea id="lc" rows="2" placeholder="Tempel kode dari admin"></textarea></label>
+   <button class="primary" id="lbtn">Masuk</button>
+   <p class="msg" id="lmsg" role="alert"></p>
+  </form>
+  <p style="text-align:center;color:var(--mut);margin-top:8px">Belum punya akun?</p>
+  <a class="wa" href="https://wa.me/6285199505648" target="_blank" rel="noopener">Hubungi Admin via WhatsApp</a>
+ </section>
+ <section id="admin" hidden>
+  <h2>ADMIN ROOM</h2>
+  <form id="fadd">
+   <label>Username pengguna<input id="nu" autocapitalize="off" autocomplete="off" required></label>
+   <label>Password (minimal 6 karakter)<input id="np" autocomplete="off" required></label>
+   <button class="primary">Buat Akun</button>
+   <p class="msg" id="amsg" role="alert"></p>
+  </form>
+  <div id="result" hidden><label>Kirim ini ke pengguna<textarea id="out" rows="7" readonly></textarea></label><div class="row" style="margin-top:6px"><button id="copy">Salin</button></div></div>
+  <h2 style="margin-top:18px">DAFTAR AKUN</h2><div id="users"></div>
+  <div class="row" style="margin-top:14px"><button id="studio">Buka Studio</button><button id="out1">Keluar</button></div>
+ </section>
+</div>
 <header>
  <div class="logo">PL</div>
  <div><h1>POSTERLAB</h1><p>ANIME JB TESTIMONIAL STUDIO</p></div>
- <div class="tags"><span class="tag on">LOCAL WORKSPACE</span><span class="tag">HD EXPORT</span></div>
+ <div class="tags"><span class="tag on">LOCAL WORKSPACE</span><span class="tag">HD EXPORT</span><button class="tag" id="toadmin" hidden>ADMIN ROOM</button><button class="tag" id="logout">KELUAR</button></div>
 </header>
 <main>
  <section class="stage">
@@ -528,6 +564,68 @@ function fontsReady(){
 slots();pick(0);gallery();
 fontsReady().then(()=>{draw();thumbs()});
 document.fonts&&document.fonts.addEventListener('loadingdone',draw);
+/* ---------- LOGIN & ADMIN ROOM (berjalan di perangkat, tanpa server) ---------- */
+(()=>{
+const K={"pub": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEf8T2RBdhFHZ9q4F33IFVYW6cSR37+2+b7b0J0Cgc6eJczj8nDZuAtt5kYj30oMICuy4SNoK7EtDW1JF0Zs1ThQ==", "salt": "7fpySy6xDppTRfVXe2ys8w==", "iv": "qnO3i4bZk8vBkuYA", "priv": "aVOCXHVVQbM8H4aQhxoTerHhmvxA8BMeVd7C5ZjsExR54zHIlCLdYFVhGp3fMVEEWn+/wAEXen6vnFiNDP3C9y4L9sGivc57sh2BXPS5a9W9KZmwidn/MjjfKFWxIJNRIlZaiSYAc/o5heXXVdxyW3w/HA7s5fKj9vFeFwvQAHTidcwSZYsFYgupR7xja2HnT8La8RYP4mQNkA=="};
+const enc=new TextEncoder(),b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const EC={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'};
+let signKey=null,mem={};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):(mem[k]??d)}catch(e){return mem[k]??d}},set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const users=()=>store.get('pl_acc',[]);
+async function derive(pw,salt,n,use){const m=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits','deriveKey']);const a={name:'PBKDF2',salt,iterations:n,hash:'SHA-256'};
+ return use?crypto.subtle.deriveKey(a,m,{name:'AES-GCM',length:256},false,['decrypt']):crypto.subtle.deriveBits(a,m,256)}
+const msgOf=a=>enc.encode(a.u+'|'+a.s+'|'+a.h);
+async function valid(a){try{const k=await crypto.subtle.importKey('spki',un(K.pub),EC,false,['verify']);return await crypto.subtle.verify(SIG,k,un(a.g),msgOf(a))}catch(e){return false}}
+async function adminKey(pw){try{const a=await derive(pw,un(K.salt),310000,true);const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(K.iv)},a,un(K.priv));return await crypto.subtle.importKey('pkcs8',raw,EC,false,['sign'])}catch(e){return null}}
+function show(view){
+ $('gate').hidden=view==='studio';$('login').hidden=view!=='login';$('admin').hidden=view!=='admin';
+ document.querySelectorAll('body>header,body>main,body>.dock').forEach(e=>e.inert=view!=='studio');
+ $('toadmin').hidden=!signKey;if(view==='admin')list();
+}
+function list(){
+ const box=$('users'),all=users();box.innerHTML=all.length?'':'<p style="color:var(--mut)">Belum ada akun.</p>';
+ for(const a of all){const d=document.createElement('div'),n=document.createElement('b'),c=document.createElement('button'),x=document.createElement('button');
+  n.textContent=a.u;c.textContent='Kode';x.textContent='Hapus';
+  c.onclick=()=>result(a);
+  x.onclick=()=>{if(x.textContent==='Hapus'){x.textContent='Yakin?';setTimeout(()=>x.textContent='Hapus',3000);return}store.set('pl_acc',users().filter(v=>v.u!==a.u));$('result').hidden=true;list()};
+  d.append(n,c,x);box.append(d)}
+}
+function result(a,pw){
+ $('out').value=`Akun POSTERLAB\nUsername: ${a.u}\n`+(pw?`Password: ${pw}\n`:'')+`Kode akun:\n${btoa(JSON.stringify(a))}`;$('result').hidden=false;
+}
+$('flogin').onsubmit=async e=>{
+ e.preventDefault();const u=$('lu').value.trim(),pw=$('lp').value,err=m=>$('lmsg').textContent=m;
+ if(!window.crypto||!crypto.subtle)return err('Browser ini tidak mendukung login. Buka file di Chrome atau Safari.');
+ $('lbtn').disabled=true;err('');
+ try{
+  if(u.toLowerCase()==='aditya'){signKey=await adminKey(pw);if(!signKey)return err('Username atau password salah');$('flogin').reset();show('admin');return}
+  let a=users().find(v=>v.u.toLowerCase()===u.toLowerCase());
+  const code=$('lc').value.trim();
+  if(code){try{const c=JSON.parse(atob(code.split(/\s+/).pop()));if(c.u.toLowerCase()!==u.toLowerCase()||!await valid(c))throw 0;a=c}catch(x){return err('Kode akun tidak cocok atau rusak')}}
+  if(!a)return err('Akun belum terdaftar di perangkat ini. Isi kode akun dari admin.');
+  if(!await valid(a)||b64(await derive(pw,un(a.s),100000))!==a.h)return err('Username atau password salah');
+  store.set('pl_acc',[...users().filter(v=>v.u!==a.u),a]);
+  try{sessionStorage.setItem('pl_user',a.u)}catch(x){}
+  $('flogin').reset();show('studio');
+ }finally{$('lbtn').disabled=false}
+};
+$('fadd').onsubmit=async e=>{
+ e.preventDefault();const u=$('nu').value.trim(),pw=$('np').value,err=m=>$('amsg').textContent=m;
+ if(!signKey)return show('login');
+ if(!/^[A-Za-z0-9_.-]{3,20}$/.test(u))return err('Username 3-20 karakter: huruf, angka, titik, - atau _');
+ if(u.toLowerCase()==='aditya'||users().some(v=>v.u.toLowerCase()===u.toLowerCase()))return err('Username sudah dipakai');
+ if(pw.length<6)return err('Password minimal 6 karakter');
+ const salt=crypto.getRandomValues(new Uint8Array(16)),a={u,s:b64(salt),h:b64(await derive(pw,salt,100000))};
+ a.g=b64(await crypto.subtle.sign(SIG,signKey,msgOf(a)));
+ store.set('pl_acc',[...users(),a]);err('');$('fadd').reset();result(a,pw);list();toast('Akun '+u+' dibuat');
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);toast('Disalin')}catch(e){$('out').select();toast('Tekan lama lalu pilih Salin',true)}};
+const logout=()=>{signKey=null;try{sessionStorage.removeItem('pl_user')}catch(e){}$('result').hidden=true;$('out').value='';show('login')};
+$('out1').onclick=logout;$('logout').onclick=logout;
+$('studio').onclick=()=>show('studio');$('toadmin').onclick=()=>show('admin');
+let saved;try{saved=sessionStorage.getItem('pl_user')}catch(e){}
+show(saved&&users().some(v=>v.u===saved)?'studio':'login');
+})();
 </script>
 </body>
 </html>
